@@ -17,8 +17,8 @@ public class UpdateChecker {
   private static final String PROJECT_URL = "https://modrinth.com/plugin/rankedsmpx";
 
   private final RankedSMPXPlugin plugin;
-  private String latestVersion = null;
-  private boolean updateAvailable = false;
+  private volatile String latestVersion = null;
+  private volatile boolean updateAvailable = false;
 
   public UpdateChecker(@NotNull RankedSMPXPlugin plugin) {
     this.plugin = plugin;
@@ -56,8 +56,8 @@ public class UpdateChecker {
 
                   String currentVersion = plugin.getPluginMeta().getVersion();
 
-                  if (!currentVersion.equals(latestVersion)) {
-                    updateAvailable = true;
+                  updateAvailable = isNewer(currentVersion, latestVersion);
+                  if (updateAvailable) {
 
                     SchedulerUtil.run(
                         plugin,
@@ -90,6 +90,16 @@ public class UpdateChecker {
                 .log(Level.WARNING, "Could not check for updates. This is not critical.", e);
           }
         });
+  }
+
+  static boolean isNewer(String current, String published) {
+    try {
+      var installed = java.lang.module.ModuleDescriptor.Version.parse(current.replaceFirst("^[vV]", ""));
+      var available = java.lang.module.ModuleDescriptor.Version.parse(published.replaceFirst("^[vV]", ""));
+      return available.compareTo(installed) > 0;
+    } catch (IllegalArgumentException invalidVersion) {
+      return false;
+    }
   }
 
   public boolean isUpdateAvailable() {
