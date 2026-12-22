@@ -63,7 +63,7 @@ public class HealthManager {
             : configManager.getRanks().unranked().hearts();
     double expectedHP = expectedHearts * 2.0;
 
-    AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
+    AttributeInstance attribute = maxHealthAttribute(player);
     if (attribute == null || Math.abs(attribute.getValue() - expectedHP) <= 0.5) {
       return;
     }
@@ -88,6 +88,10 @@ public class HealthManager {
       dev.mukulx.rankedsmpx.utils.SchedulerUtil.cancelTask(aggressiveTask);
       aggressiveTask = null;
     }
+  }
+
+  AttributeInstance maxHealthAttribute(Player player) {
+    return player.getAttribute(Attribute.MAX_HEALTH);
   }
 
   public void applyHealth(@NotNull Player player) {
@@ -125,7 +129,7 @@ public class HealthManager {
         plugin, player, () -> setMaxHealth(player, requestedHearts, healToFull))) {
       return;
     }
-    AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
+    AttributeInstance attribute = maxHealthAttribute(player);
     if (attribute == null) {
       plugin
           .getLogger()

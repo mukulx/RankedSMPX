@@ -56,8 +56,6 @@ test {
     if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25)) {
         systemProperty 'net.bytebuddy.experimental', 'true'
     }
-    // HealthManagerTest requires a booted Paper server registry for Paper 1.21+ Attribute RegistryAccess
-    exclude '**/HealthManagerTest*'
     testLogging {
         events "passed", "skipped", "failed"
         exceptionFormat "full"

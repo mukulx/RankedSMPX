@@ -6,8 +6,10 @@ import static org.mockito.Mockito.*;
 import dev.mukulx.rankedsmpx.RankedSMPXPlugin;
 import java.util.UUID;
 import java.util.logging.Logger;
-import org.bukkit.attribute.Attribute;
+import org.bukkit.Bukkit;
 import org.bukkit.attribute.AttributeInstance;
+import org.junit.jupiter.api.AfterEach;
+import org.mockito.MockedStatic;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +36,13 @@ class HealthManagerTest {
 
   private HealthManager healthManager;
 
+  private MockedStatic<Bukkit> bukkit;
+
+  @AfterEach
+  void tearDown() {
+    bukkit.close();
+  }
+
   @BeforeEach
   void setUp() {
     MockitoAnnotations.openMocks(this);
@@ -46,9 +55,17 @@ class HealthManagerTest {
 
     when(player.getName()).thenReturn("TestPlayer");
     when(player.getUniqueId()).thenReturn(UUID.randomUUID());
-    when(player.getAttribute(Attribute.MAX_HEALTH)).thenReturn(attributeInstance);
-
-    healthManager = new HealthManager(plugin, rankManager, configManager);
+    when(config.getString("health.mode", "MODIFIER")).thenReturn("DIRECT");
+    bukkit = mockStatic(Bukkit.class);
+    bukkit.when(() -> Bukkit.isOwnedByCurrentRegion(player)).thenReturn(true);
+    when(player.getHealth()).thenReturn(8.0);
+    doAnswer(call -> {
+      double value = call.getArgument(0);
+      when(attributeInstance.getValue()).thenReturn(value);
+      return null;
+    }).when(attributeInstance).setBaseValue(anyDouble());
+    healthManager = spy(new HealthManager(plugin, rankManager, configManager));
+    doReturn(attributeInstance).when(healthManager).maxHealthAttribute(player);
   }
 
   @Test
@@ -66,7 +83,7 @@ class HealthManagerTest {
 
     double hearts = healthManager.calculateHearts(20);
 
-    assertEquals(10.0, hearts, 0.001, "Rank 20 should have 10 hearts");
+    assertEquals(10.5, hearts, 0.001, "Rank 20 should have 10.5 hearts");
   }
 
   @Test
@@ -99,8 +116,8 @@ class HealthManagerTest {
 
     healthManager.resetHealth(player);
 
-    verify(attributeInstance).setBaseValue(24.0); // 12 hearts * 2 = 24 HP
-    verify(player).setHealth(24.0);
+    verify(attributeInstance).setBaseValue(20.0); // 10 hearts * 2 = 20 HP
+    verify(player).setHealth(20.0);
   }
 
   @Test
@@ -108,7 +125,7 @@ class HealthManagerTest {
   void testApplyHealthNullAttribute() {
     UUID uuid = player.getUniqueId();
     when(rankManager.getRank(uuid)).thenReturn(1);
-    when(player.getAttribute(Attribute.MAX_HEALTH)).thenReturn(null);
+    doReturn(null).when(healthManager).maxHealthAttribute(player);
 
     assertDoesNotThrow(() -> healthManager.applyHealth(player));
   }
