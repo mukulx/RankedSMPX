@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the [open issues](https://github.com/mukulx/RankedSMP/issues) first. For help with setup, use the Discord: https://discord.gg/QGsJYht2vy
+        Check the [open issues](https://github.com/mukulx/RankedSMPX/issues) first. For help with setup, use the Discord: https://discord.gg/QGsJYht2vy
 
   - type: input
     id: plugin-version

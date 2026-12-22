@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the [open issues](https://github.com/mukulx/RankedSMP/issues) first so the idea is not already requested.
+        Check the [open issues](https://github.com/mukulx/RankedSMPX/issues) first so the idea is not already requested.
 
   - type: dropdown
     id: area

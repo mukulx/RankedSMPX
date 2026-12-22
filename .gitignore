@@ -28,3 +28,6 @@ plugins/RankedSMPX/libs/
 
 FancyPlugins-main.zip
 build.log
+
+# Local Paper and Folia servers, clients and migration fixtures
+/test/

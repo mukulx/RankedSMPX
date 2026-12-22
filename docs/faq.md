@@ -59,5 +59,5 @@ Check the console for YAML errors, confirm you edited the correct file, and run 
 ## Where can I get help?
 
 - [Discord support](https://discord.gg/QGsJYht2vy)
-- [GitHub issues](https://github.com/mukulx/RankedSMP/issues)
+- [GitHub issues](https://github.com/mukulx/RankedSMPX/issues)
 - [Installation and configuration guides](installation.md)

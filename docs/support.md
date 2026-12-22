@@ -5,7 +5,7 @@ Before asking for help, check the [FAQ](faq.md), [installation guide](installati
 ## Get help
 
 - [Discord support server](https://discord.gg/QGsJYht2vy) for setup questions and discussion.
-- [GitHub issues](https://github.com/mukulx/RankedSMP/issues) for reproducible bugs and feature requests.
+- [GitHub issues](https://github.com/mukulx/RankedSMPX/issues) for reproducible bugs and feature requests.
 - [Modrinth](https://modrinth.com/plugin/rankedsmpx) for plugin downloads.
 
 ## Report a bug

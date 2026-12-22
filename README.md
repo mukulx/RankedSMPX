@@ -19,7 +19,6 @@ See [installation](docs/installation.md) for Folia availability and upgrade step
 
 - Let ranked players trade [Hierarchy Hammers](docs/hierarchy-hammer.md) with an optional setting.
 - Use [rank and PlaceholderAPI variables](docs/ranks-yml.md) in prefixes and suffixes.
-- Read the [release notes](CHANGELOG.md).
 
 ## Download
 
@@ -32,8 +31,8 @@ Start with [docs/README.md](docs/README.md): installation, commands, configurati
 ## Support
 
 - [Discord](https://discord.gg/QGsJYht2vy)
-- [Bug report](https://github.com/mukulx/RankedSMP/issues/new?template=bug_report.yml)
-- [Feature request](https://github.com/mukulx/RankedSMP/issues/new?template=feature_request.yml)
+- [Bug report](https://github.com/mukulx/RankedSMPX/issues/new?template=bug_report.yml)
+- [Feature request](https://github.com/mukulx/RankedSMPX/issues/new?template=feature_request.yml)
 
 ## Contributing
 

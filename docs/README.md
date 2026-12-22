@@ -2,7 +2,7 @@
 
 **A highly configurable Feature Rich Ranked SMP plugin. Inspired by RankedSMP.** Players hold numbered rank slots and gain configurable perks as they climb.
 
-[Download the plugin](https://modrinth.com/plugin/rankedsmpx) · [Discord support](https://discord.gg/QGsJYht2vy) · [Report an issue](https://github.com/mukulx/RankedSMP/issues)
+[Download the plugin](https://modrinth.com/plugin/rankedsmpx) · [Discord support](https://discord.gg/QGsJYht2vy) · [Report an issue](https://github.com/mukulx/RankedSMPX/issues)
 
 ## Start here
 
