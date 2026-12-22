@@ -556,11 +556,9 @@ public class RankedSMPXPlugin extends JavaPlugin {
       }
       SchedulerUtil.runForEntity(this, player, () -> {
         healthManager.fixPlayerHealth(player);
+        if (luckPermsHook != null) luckPermsHook.signalUpdate(player);
         messageManager.refreshRankText(player);
       });
-      if (luckPermsHook != null) {
-        luckPermsHook.signalUpdate(player);
-      }
     }
 
     if (spearManager != null && spearManager.isSpearsSupported()) {

@@ -1,7 +1,10 @@
 package dev.mukulx.rankedsmpx.managers;
 
 import dev.mukulx.rankedsmpx.RankedSMPXPlugin;
+import dev.mukulx.rankedsmpx.utils.SchedulerUtil;
 import net.luckperms.api.LuckPerms;
+import net.luckperms.api.event.EventSubscription;
+import net.luckperms.api.event.user.UserDataRecalculateEvent;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.context.ContextCalculator;
 import net.luckperms.api.context.ContextConsumer;
@@ -16,6 +19,7 @@ public class LuckPermsHook {
   private final RankedSMPXPlugin plugin;
   private final RankManager rankManager;
   private ContextCalculator<Player> contextCalculator;
+  private EventSubscription<UserDataRecalculateEvent> userChanges;
   private boolean hooked = false;
 
   public LuckPermsHook(@NotNull RankedSMPXPlugin plugin, @NotNull RankManager rankManager) {
@@ -42,6 +46,12 @@ public class LuckPermsHook {
         this.contextCalculator = new RankedSMPContextCalculator();
         luckPerms.getContextManager().registerCalculator(contextCalculator);
       }
+      userChanges = luckPerms.getEventBus().subscribe(plugin, UserDataRecalculateEvent.class, event -> {
+        Player player = Bukkit.getPlayer(event.getUser().getUniqueId());
+        if (player != null) {
+          SchedulerUtil.runForEntity(plugin, player, () -> rankManager.refreshRankDisplay(player));
+        }
+      });
       this.hooked = true;
       plugin.getLogger().info("Successfully hooked into LuckPerms! Registered RankedSMP contexts.");
     } catch (Throwable t) {
@@ -60,6 +70,7 @@ public class LuckPermsHook {
   public void shutdown() {
     if (!hooked) return;
     try {
+      if (userChanges != null) userChanges.close();
       if (contextCalculator != null) {
         LuckPermsProvider.get().getContextManager().unregisterCalculator(contextCalculator);
       }

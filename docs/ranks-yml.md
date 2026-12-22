@@ -54,7 +54,7 @@ ranks:
   1: { hearts: 20.0, prefix: "%luckperms_prefix% &e[#%rank%] &r" }
 ```
 
-Placeholders are filled in per player wherever the prefix is shown: tab list, name tags, chat, join/leave and death messages, and `%rankedsmp_prefix%`. Async chat and off-region requests use the last value rendered on the player?s thread. Rank items and messages without a player omit external placeholders. The tab list refreshes when a player joins, changes rank, or on `/rsmp reload`.
+Placeholders are filled in per player wherever the prefix is shown: tab list, name tags, chat, join/leave and death messages, and `%rankedsmp_prefix%`. Async chat and off-region requests use the last value rendered on the player?s thread. Rank items and messages without a player omit external placeholders. The tab list refreshes when a player joins, changes rank, or on `/rsmp reload`. With the LuckPerms hook enabled, user data recalculations also refresh the prefix and suffix.
 
 ## Add a rank
 

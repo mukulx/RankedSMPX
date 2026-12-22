@@ -415,20 +415,20 @@ public class RankManager {
       return;
     }
 
-    SchedulerUtil.runForEntity(plugin, player, () -> plugin.getMessageManager().refreshRankText(player));
-    TABIntegration tabIntegration = plugin.getTabIntegration();
-    if (tabIntegration != null && tabIntegration.isHooked()) {
-      SchedulerUtil.runForEntity(plugin, player, () -> tabIntegration.updatePlayer(player));
-    }
-
-    VanillaTabManager vanillaTabManager = plugin.getVanillaTabManager();
-    if (vanillaTabManager != null) {
-      SchedulerUtil.runForEntity(plugin, player, () -> vanillaTabManager.updatePlayer(player));
-    }
-
-    if (plugin.getLuckPermsHook() != null && plugin.getLuckPermsHook().isHooked()) {
-      plugin.getLuckPermsHook().signalUpdate(player);
-    }
+    SchedulerUtil.runForEntity(plugin, player, () -> {
+      if (plugin.getLuckPermsHook() != null) {
+        plugin.getLuckPermsHook().signalUpdate(player);
+      }
+      refreshRankDisplay(player);
+    });
   }
 
+  void refreshRankDisplay(@NotNull Player player) {
+    if (!player.isOnline()) return;
+    plugin.getMessageManager().refreshRankText(player);
+    TABIntegration tab = plugin.getTabIntegration();
+    if (tab != null && tab.isHooked()) tab.updatePlayer(player);
+    VanillaTabManager vanilla = plugin.getVanillaTabManager();
+    if (vanilla != null) vanilla.updatePlayer(player);
+  }
 }
