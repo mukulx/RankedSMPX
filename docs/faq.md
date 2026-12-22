@@ -2,7 +2,7 @@
 
 ## What server and Java versions do I need?
 
-Use Paper 1.21.1+ or a compatible Paper fork, with Java 21+. Folia is supported. See [Installation](installation.md).
+Use Paper 1.21.11 or a compatible Paper fork, with Java 21 for 1.21.11, Java 25 for 26.x. Folia is supported. See [Installation](installation.md).
 
 ## Are there exactly 20 ranks?
 

@@ -21,7 +21,7 @@ The shipped rank table has 20 ranked slots. Add rows to create more; the highest
 
 | | |
 |---|---|
-| Server | Paper 1.21.1+ and Folia; Java 21+ |
+| Server | Paper 1.21.11 and Folia; Java 21 for 1.21.11, Java 25 for 26.x |
 | Current source version | 3.0.0 |
 | Optional plugins | PlaceholderAPI, TAB, LuckPerms, Geyser + Floodgate |
 | Storage | SQLite by default; MySQL optional |

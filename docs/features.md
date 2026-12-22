@@ -37,6 +37,6 @@ Use `/rsmp menu` for the Paper dialog interface (with a GUI fallback on unsuppor
 
 ## Requirements
 
-- Paper 1.21.1+ or compatible Paper fork; Folia is supported.
-- Java 21+.
+- Paper 1.21.11 or compatible Paper fork; Folia is supported.
+- Java 21 for 1.21.11, Java 25 for 26.x.
 - Optional integrations: PlaceholderAPI, TAB, LuckPerms, Geyser + Floodgate.

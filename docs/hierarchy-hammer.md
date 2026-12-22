@@ -10,6 +10,28 @@ The Hierarchy Hammer is a custom mace configured in `plugins/RankedSMPX/items.ym
 
 These commands require admin access.
 
+## Share hammers between ranked players
+
+By default the hammer belongs to Rank 1. To let all ranked players use it, edit the existing
+section in `items.yml` and run `/rsmp reload`.
+
+```yaml
+hierarchy-hammer:
+  enabled: true
+  allow-all-ranked: true
+  prevent-drop: false
+  prevent-storage: true
+```
+
+Give out hammers with `/rsmp give hammer <player>`. Shared mode disables automatic replacements,
+including on rejoin. A ranked player who is not blacklisted and does not already have a hammer
+can pick one up. Other pickup attempts leave it on the ground. A full inventory causes an
+admin grant to drop at the recipient?s feet, where another eligible player can collect it.
+
+Normal death and keep-inventory rules apply. Plugin-tagged hammers skip the timed despawn
+while shared mode is enabled. Lava, the void and cleanup plugins can still destroy them.
+Collect shared hammers before turning the option off, since single-holder cleanup resumes.
+
 ## Abilities
 
 - **Dash:** right-click to launch forward. Strength (`dash-speed`) and cooldown (`dash-cooldown`) are configurable.

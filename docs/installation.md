@@ -4,10 +4,23 @@
 
 | Requirement | Supported |
 |---|---|
-| Minecraft server | Paper 1.21.1+ or a compatible Paper fork; Folia is supported |
-| Java | 21+ |
+| Minecraft server | Paper 1.21.11 or a compatible Paper fork; Folia is supported |
+| Java | 21 for 1.21.11, 25 for 26.x |
 
 RankedSMPX uses Paper's plugin loader and downloads its runtime libraries from Maven Central when the server starts. Allow the server to reach Maven Central on first startup.
+
+## Version 3.1.0 compatibility
+
+Use the same jar on Paper 1.21.11, 26.3 and 26.4.1. Paper 26.4.1 is an alpha target.
+Folia builds are available for 1.21.11 and 26.3. Check the Folia support of each optional plugin.
+
+## Upgrade from 3.0.1
+
+Stop the server and back up the plugin directory and database together. Replace the old jar
+with `RankedSMPX-3.1.0.jar`, keeping the configuration files. Start the server and check the log
+for version 3.1.0 and any configuration errors. Confirm your rank values and permissions.
+The updater adds missing item settings and messages. Shared hammers stay off until enabled.
+For rollback, stop the server and restore the previous jar, directory and database together.
 
 ## Install
 

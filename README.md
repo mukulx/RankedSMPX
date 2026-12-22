@@ -12,6 +12,15 @@ A configurable ranked SMP plugin for Paper and Folia. Players hold numbered rank
 - SQLite or MySQL
 - Public [developer API](docs/api.md)
 
+## Version 3.1.0
+
+The release jar targets Paper 1.21.11 and Java 21. Use Java 25 for 26.3 and 26.4.1.
+See [installation](docs/installation.md) for Folia availability and upgrade steps.
+
+- Let ranked players trade [Hierarchy Hammers](docs/hierarchy-hammer.md) with an optional setting.
+- Use [rank and PlaceholderAPI variables](docs/ranks-yml.md) in prefixes and suffixes.
+- Read the [release notes](CHANGELOG.md).
+
 ## Download
 
 [Modrinth](https://modrinth.com/plugin/rankedsmpx)
