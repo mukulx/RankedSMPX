@@ -70,6 +70,11 @@ class ConfigUpdaterTest {
     assertFalse(cfg.getBoolean("hierarchy-hammer.enabled"), "user value kept");
     assertEquals(1.9, cfg.getDouble("hierarchy-hammer.dash-speed"), "user value kept");
     assertTrue(cfg.contains("hierarchy-hammer.death-effect.duration"), "death-effect restored");
+    assertTrue(cfg.contains("hierarchy-hammer.allow-all-ranked"));
+    assertFalse(cfg.getBoolean("hierarchy-hammer.allow-all-ranked"));
+    String firstUpdate = Files.readString(items.toPath());
+    configUpdater.updateConfig();
+    assertEquals(firstUpdate, Files.readString(items.toPath()));
     assertTrue(cfg.contains("spear.enabled"), "spear section added");
     assertTrue(Files.readString(items.toPath()).contains("# my note"), "comment kept");
   }
