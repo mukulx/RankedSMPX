@@ -4,7 +4,10 @@ import dev.mukulx.rankedsmpx.RankedSMPXPlugin;
 import dev.mukulx.rankedsmpx.utils.SchedulerUtil;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -29,6 +32,7 @@ public class HammerManager {
   private final Map<UUID, Long> missCooldowns = new ConcurrentHashMap<>();
   private final Map<UUID, Long> dashProtection = new ConcurrentHashMap<>();
   private final Map<UUID, SchedulerUtil.TaskHandle> dashTasks = new ConcurrentHashMap<>();
+  private final Map<UUID, Object> pendingVerdicts = new ConcurrentHashMap<>();
 
   public HammerManager(
       @NotNull RankedSMPXPlugin plugin,
@@ -264,7 +268,7 @@ public class HammerManager {
               angle[0] += 0.19634954084936207;
               ticks[0]++;
             },
-            0L,
+            1L,
             1L);
 
     dashTasks.put(uuid, task);
@@ -316,28 +320,29 @@ public class HammerManager {
     player.setCooldown(Material.MACE, missCooldownSec * 20);
   }
 
+  public void cancelVerdict(Player victim) {
+    if (pendingVerdicts.remove(victim.getUniqueId()) != null) {
+      victim.removePotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION);
+    }
+  }
+
   public void executeVerdict(
       @NotNull Player attacker,
       @NotNull Player victim,
       @NotNull org.bukkit.event.entity.EntityDamageByEntityEvent event) {
-    event.setDamage(0.0);
+    event.setCancelled(true);
     Location victimLoc = victim.getLocation().clone();
     org.bukkit.World world = victimLoc.getWorld();
     if (world == null) return;
 
-    double baseDamage =
+    double verdictDamage =
         configManager.getConfig().getDouble("hierarchy-hammer.verdict-damage", 40.0)
             * Math.max(0.0, configManager.getConfig().getDouble("hierarchy-hammer.combo-damage-multiplier", 1.0));
-    org.bukkit.potion.PotionEffect resistance = victim.getPotionEffect(org.bukkit.potion.PotionEffectType.RESISTANCE);
-    if (resistance != null) {
-      baseDamage = Math.max(0.0, baseDamage * (1.0 - (double) (resistance.getAmplifier() + 1) * 0.2));
-    }
-    double finalDamage = baseDamage;
-
-    SchedulerUtil.runForEntity(plugin, victim, () -> {
-      if (!victim.isOnline()) return;
-      victim.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, 60, 0, false, false));
-    });
+    if (!Double.isFinite(verdictDamage) || verdictDamage <= 0) return;
+    Object verdict = new Object();
+    UUID target = victim.getUniqueId();
+    if (pendingVerdicts.putIfAbsent(target, verdict) != null) return;
+    victim.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, 60, 0, false, false));
 
     world.playSound(victimLoc, org.bukkit.Sound.BLOCK_ANVIL_LAND, 1.0f, 0.6f);
     world.playSound(victimLoc, org.bukkit.Sound.ITEM_TRIDENT_THUNDER, 0.8f, 1.2f);
@@ -346,16 +351,19 @@ public class HammerManager {
         plugin,
         victim,
         () -> {
-          if (!victim.isOnline()) return;
-          victim.removePotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION);
-          victim.setGravity(false);
-          try {
+          if (!pendingVerdicts.remove(target, verdict) || !victim.isOnline() || victim.isDead()) return;
           victim.setVelocity(new Vector(0, 0, 0));
 
           Location raisedLoc = victim.getLocation();
           org.bukkit.World raisedWorld = raisedLoc.getWorld();
           if (raisedWorld == null) return;
 
+          // Magic bypasses armor but still lets Minecraft apply resistance and activate a totem.
+          DamageSource.Builder source = DamageSource.builder(DamageType.MAGIC);
+          if (Bukkit.isOwnedByCurrentRegion(attacker) && attacker.isOnline()) {
+            source.withDirectEntity(attacker).withCausingEntity(attacker);
+          }
+          victim.damage(verdictDamage, source.build());
           spawnVerdictTerrainDebris(raisedLoc);
 
           raisedWorld.spawnParticle(org.bukkit.Particle.EXPLOSION_EMITTER, raisedLoc, 2, 0.0, 0.0, 0.0, 0.0);
@@ -398,9 +406,6 @@ public class HammerManager {
             }
           }
 
-          victim.setNoDamageTicks(0);
-          victim.setHealth(Math.max(0.0, victim.getHealth() - finalDamage));
-
           for (int i = 0; i < 36; i++) {
             double circleAngle = Math.PI * 2 * (double) i / 36.0;
             raisedWorld.spawnParticle(
@@ -415,10 +420,6 @@ public class HammerManager {
                 0.0);
           }
 
-          } finally {
-            // Gravity is saved with the player; never leave them frozen in the air
-            victim.setGravity(true);
-          }
         },
         60L);
 
@@ -449,7 +450,9 @@ public class HammerManager {
 
     for (int x = -2; x <= 2; x++) {
       for (int z = -2; z <= 2; z++) {
-        org.bukkit.block.Block block = groundLoc.clone().add(x, 0, z).getBlock();
+        Location sample = groundLoc.clone().add(x, 0, z);
+        if (!Bukkit.isOwnedByCurrentRegion(sample)) continue;
+        org.bukkit.block.Block block = sample.getBlock();
         if (block.getType() != org.bukkit.Material.AIR && block.getType().isSolid()) {
           blockTypes.add(block.getType());
         }
@@ -480,6 +483,7 @@ public class HammerManager {
               spawnLoc,
               org.bukkit.entity.BlockDisplay.class,
               display -> {
+                display.setPersistent(false);
                 display.setBlock(blockType.createBlockData());
                 display.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
                 display.setTeleportDuration(1);
@@ -498,7 +502,7 @@ public class HammerManager {
                   0.7f + (float) (Math.random() * 0.4));
             }
           },
-          blockIndex / 4);
+          1L + blockIndex / 4);
 
       final int maxTicks = 55;
       final java.util.concurrent.atomic.AtomicInteger tickCounter =
@@ -557,7 +561,7 @@ public class HammerManager {
                       blockType.createBlockData());
             }
           },
-          0L,
+          1L,
           1L);
     }
   }

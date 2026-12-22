@@ -512,7 +512,7 @@ public class PlayerDeathListener implements Listener {
           spawnSkullParticles(skullCenter, size, particles, Math.max(1, density / 20));
           ticks[0]++;
         },
-        0L,
+        1L,
         1L);
   }
 

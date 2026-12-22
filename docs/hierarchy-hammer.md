@@ -36,6 +36,7 @@ Collect shared hammers before turning the option off, since single-holder cleanu
 
 - **Dash:** right-click to launch forward. Strength (`dash-speed`) and cooldown (`dash-cooldown`) are configurable.
 - **Verdict:** land the configured number of consecutive falling smash hits; the next smash triggers the empowered hit. Missing or waiting past the combo reset time resets progress. Damage, explosion power and cooldowns are configurable.
+  Verdict deals magic damage after three seconds. It bypasses ordinary armor, respects Resistance and can trigger a Totem of Undying. Death or disconnect cancels the pending hit. On Folia, direct attacker credit requires both players to remain in the same region at impact.
 - **Mace smash:** set the minimum fall distance and damage multiplier. The default multiplier is neutral (`1.0`).
 - **Particles:** `particles.enabled` turns the dash trail and effects on or off.
 - **Death effect:** a particle skull appears where a player dies holding the hammer.

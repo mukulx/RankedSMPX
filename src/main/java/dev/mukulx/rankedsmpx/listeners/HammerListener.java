@@ -117,8 +117,14 @@ public class HammerListener implements Listener {
     }
   }
 
-  @EventHandler(priority = EventPriority.HIGH)
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   public void onEntityDamage(EntityDamageByEntityEvent event) {
+    // Delayed Verdict damage is attributed to the attacker but is not another swing.
+    if (event.getDamageSource().getDamageType() == org.bukkit.damage.DamageType.MAGIC) return;
+    if (event.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK
+        && event.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) {
+      return;
+    }
     if (!(event.getDamager() instanceof Player attacker)) {
       return;
     }
@@ -190,13 +196,13 @@ public class HammerListener implements Listener {
   }
 
   @EventHandler
-  public void onPlayerJoin(org.bukkit.event.player.PlayerJoinEvent event) {
-    event.getPlayer().setGravity(true);
+  public void onPlayerDeath(org.bukkit.event.entity.PlayerDeathEvent event) {
+    hammerManager.cancelVerdict(event.getEntity());
   }
 
   @EventHandler
   public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) {
-    event.getPlayer().setGravity(true);
+    hammerManager.cancelVerdict(event.getPlayer());
     UUID uuid = event.getPlayer().getUniqueId();
     hammerManager.resetSentencing(uuid);
     lastSwingTime.remove(uuid);
