@@ -929,6 +929,14 @@ public class RankedSMPCommand implements CommandExecutor, TabCompleter {
             if (plugin.getVanillaTabManager() != null) {
               plugin.getVanillaTabManager().updatePlayer(target);
             }
+
+            messageManager.sendMessage(
+                target, "commands.set.target-notify", Map.of("rank", String.valueOf(rank)));
+
+            Map<String, String> titlePlaceholders = Map.of("rank", String.valueOf(rank));
+            String title = messageManager.getMessage("rank.change.title-gained", titlePlaceholders);
+            String subtitle = messageManager.getMessage("rank.change.subtitle-gained");
+            messageManager.sendTitle(target, title, subtitle, 10, 70, 20);
           });
     }
 
@@ -951,19 +959,9 @@ public class RankedSMPCommand implements CommandExecutor, TabCompleter {
             + "§a's rank to §6#"
             + rank);
 
-    if (isOnline) {
-      messageManager.sendMessage(
-          target, "commands.set.target-notify", Map.of("rank", String.valueOf(rank)));
-
-      Map<String, String> titlePlaceholders = Map.of("rank", String.valueOf(rank));
-      String title = messageManager.getMessage("rank.change.title-gained", titlePlaceholders);
-      String subtitle = messageManager.getMessage("rank.change.subtitle-gained");
-      messageManager.sendTitle(target, title, subtitle, 10, 70, 20);
-    }
-
     Map<String, String> broadcastPlaceholders =
         Map.of(
-            "player", target.getName(),
+            "player", targetName,
             "rank", String.valueOf(rank),
             "reason", "Set by admin");
     String broadcast =
@@ -974,12 +972,12 @@ public class RankedSMPCommand implements CommandExecutor, TabCompleter {
       if (plugin.getDiscordManager() != null && plugin.getDiscordManager().isEnabled()) {
         var notificationManager = plugin.getDiscordManager().getNotificationManager();
         if (notificationManager != null) {
-          notificationManager.sendRankGainedDM(target.getUniqueId(), rank, "Set by admin");
+          notificationManager.sendRankGainedDM(targetUUID, rank, "Set by admin");
         }
 
         var updatesManager = plugin.getDiscordManager().getUpdatesManager();
         if (updatesManager != null) {
-          updatesManager.postRankGained(target.getName(), rank, "Set by admin");
+          updatesManager.postRankGained(targetName, rank, "Set by admin");
         }
       }
     }
@@ -1085,12 +1083,12 @@ public class RankedSMPCommand implements CommandExecutor, TabCompleter {
         if (plugin.getDiscordManager() != null && plugin.getDiscordManager().isEnabled()) {
           var notificationManager = plugin.getDiscordManager().getNotificationManager();
           if (notificationManager != null) {
-            notificationManager.sendUnrankedDM(target.getUniqueId(), oldRank, "Removed by admin");
+            notificationManager.sendUnrankedDM(targetUUID, oldRank, "Removed by admin");
           }
 
           var updatesManager = plugin.getDiscordManager().getUpdatesManager();
           if (updatesManager != null) {
-            updatesManager.postRankRemoved(target.getName(), oldRank, "Removed by admin");
+            updatesManager.postRankRemoved(targetName, oldRank, "Removed by admin");
           }
         }
       }
