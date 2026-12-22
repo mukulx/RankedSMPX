@@ -49,7 +49,7 @@ public class RankTransferCommand implements CommandExecutor, TabCompleter {
     }
 
     if (args.length < 1) {
-      messageManager.sendMessage(player, "commands.rank.transfer.usage");
+      messageManager.sendMessage(player, "rank.transfer.usage");
       return true;
     }
 
@@ -79,20 +79,20 @@ public class RankTransferCommand implements CommandExecutor, TabCompleter {
     boolean isOnline = targetPlayer != null;
 
     if (targetUUID.equals(player.getUniqueId())) {
-      messageManager.sendMessage(player, "commands.rank.transfer.self");
+      messageManager.sendMessage(player, "rank.transfer.self");
       return true;
     }
 
     Integer playerRank = rankManager.getRank(player.getUniqueId());
     if (playerRank == null) {
-      messageManager.sendMessage(player, "commands.rank.transfer.no-rank");
+      messageManager.sendMessage(player, "rank.transfer.no-rank");
       return true;
     }
 
     Integer targetRank = rankManager.getRank(targetUUID);
     if (targetRank != null) {
       Map<String, String> placeholders = Map.of("player", targetName);
-      messageManager.sendMessage(player, "commands.rank.transfer.target-has-rank", placeholders);
+      messageManager.sendMessage(player, "rank.transfer.target-has-rank", placeholders);
       return true;
     }
 
@@ -149,7 +149,7 @@ public class RankTransferCommand implements CommandExecutor, TabCompleter {
             Map<String, String> targetPlaceholders =
                 Map.of("player", player.getName(), "rank", String.valueOf(playerRank));
             messageManager.sendMessage(
-                targetPlayer, "commands.rank.transfer.received", targetPlaceholders);
+                targetPlayer, "rank.transfer.received", targetPlaceholders);
 
             Map<String, String> receiverTitlePlaceholders = Map.of("rank", String.valueOf(playerRank));
             String receiverTitle =
@@ -163,7 +163,7 @@ public class RankTransferCommand implements CommandExecutor, TabCompleter {
 
     Map<String, String> senderPlaceholders =
         Map.of("player", targetName, "rank", String.valueOf(playerRank));
-    messageManager.sendMessage(player, "commands.rank.transfer.success", senderPlaceholders);
+    messageManager.sendMessage(player, "rank.transfer.success", senderPlaceholders);
 
     Map<String, String> broadcastPlaceholders =
         Map.of(
@@ -171,7 +171,7 @@ public class RankTransferCommand implements CommandExecutor, TabCompleter {
             "to", targetName,
             "rank", String.valueOf(playerRank));
     String broadcast =
-        messageManager.getMessage("commands.rank.transfer.broadcast", broadcastPlaceholders);
+        messageManager.getMessage("rank.transfer.broadcast", broadcastPlaceholders);
     Bukkit.broadcast(dev.mukulx.rankedsmpx.managers.MessageManager.legacy(broadcast));
 
     Map<String, String> receiverBroadcastPlaceholders =
