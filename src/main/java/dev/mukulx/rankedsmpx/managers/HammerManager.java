@@ -102,6 +102,9 @@ public class HammerManager {
   }
 
   public boolean isHammer(@NotNull ItemStack item) {
+    if (plugin.getHierarchyHammerManager().isShared()) {
+      return plugin.getHierarchyHammerManager().isHierarchyHammer(item);
+    }
     if (item.getType() != Material.MACE) {
       return false;
     }

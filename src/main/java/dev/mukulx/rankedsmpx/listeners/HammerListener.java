@@ -45,7 +45,9 @@ public class HammerListener implements Listener {
       }
 
       event.setCancelled(true);
-      hammerManager.performDash(player);
+      if (plugin.getHierarchyHammerManager().canUseHammer(player.getUniqueId())) {
+        hammerManager.performDash(player);
+      }
     }
   }
 
@@ -65,7 +67,8 @@ public class HammerListener implements Listener {
       return;
     }
 
-    if (hammerManager.isOnMissCooldown(player)) {
+    if (!plugin.getHierarchyHammerManager().canUseHammer(player.getUniqueId())
+        || hammerManager.isOnMissCooldown(player)) {
       return;
     }
 
@@ -131,7 +134,8 @@ public class HammerListener implements Listener {
       return;
     }
 
-    if (hammerManager.isOnMissCooldown(attacker)) {
+    if (!plugin.getHierarchyHammerManager().canUseHammer(attacker.getUniqueId())
+        || hammerManager.isOnMissCooldown(attacker)) {
       event.setCancelled(true);
       return;
     }

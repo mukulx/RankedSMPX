@@ -20,7 +20,7 @@ public class HierarchyHammerManager {
   private final RankedSMPXPlugin plugin;
   private final RankManager rankManager;
   private final MessageManager messageManager;
-  private UUID currentHammerHolder;
+  private volatile UUID currentHammerHolder;
   private boolean hammerGiven;
 
   public HierarchyHammerManager(
@@ -36,7 +36,17 @@ public class HierarchyHammerManager {
     return plugin.getConfig().getBoolean("hierarchy-hammer.enabled", true);
   }
 
+  public boolean isShared() {
+    return isEnabled() && plugin.getConfig().getBoolean("hierarchy-hammer.allow-all-ranked", false);
+  }
+
+  public boolean canUseHammer(@NotNull UUID uuid) {
+    return !isShared() || shouldHaveHammer(uuid);
+  }
+
   public boolean isAutoGiveEnabled() {
+    // A dropped shared hammer can still be picked up. Never mint replacements on rejoin.
+    if (isShared()) return false;
     return plugin.getConfig().getBoolean("hierarchy-hammer.auto-give-on-start", false)
         || plugin.getConfig().getBoolean("hierarchy-hammer.auto-give", false)
         || plugin.getConfig().getBoolean("hierarchy-hammer.give-on-start", false);
@@ -148,6 +158,8 @@ public class HierarchyHammerManager {
       return true;
     }
 
+    // A renamed vanilla mace must not become a permanent drop.
+    if (isShared()) return false;
     if (meta.hasDisplayName()) {
       String expectedName =
           plugin
@@ -165,12 +177,13 @@ public class HierarchyHammerManager {
   }
 
   public void purgeAllDuplicates(@Nullable UUID authorizedRank1) {
+    if (isShared()) return;
     for (Player player : Bukkit.getOnlinePlayers()) {
       SchedulerUtil.runForEntity(
           plugin,
           player,
           () -> {
-            if (!player.isOnline()) return;
+            if (!player.isOnline() || isShared()) return;
             if (authorizedRank1 == null || !player.getUniqueId().equals(authorizedRank1)) {
               removeAllHammersFromPlayer(player);
             } else {
@@ -232,7 +245,8 @@ public class HierarchyHammerManager {
     ItemStack hammer = createHammer();
     var leftovers = player.getInventory().addItem(hammer);
     if (!leftovers.isEmpty()) {
-      player.getInventory().setItem(0, hammer);
+      messageManager.sendMessage(player, "hammer.inventory-full");
+      return;
     }
     currentHammerHolder = player.getUniqueId();
     hammerGiven = true;
@@ -269,13 +283,13 @@ public class HierarchyHammerManager {
       }
     }
 
-    if (currentHammerHolder != null && currentHammerHolder.equals(player.getUniqueId())) {
+    if (player.getUniqueId().equals(currentHammerHolder)) {
       currentHammerHolder = null;
     }
   }
 
   public void removeHammerOffline(@NotNull UUID uuid) {
-    if (currentHammerHolder != null && currentHammerHolder.equals(uuid)) {
+    if (uuid.equals(currentHammerHolder)) {
       currentHammerHolder = null;
       if (plugin.getConfig().getBoolean("debug", false)) {
         plugin.getLogger().info("Cleared hammer holder for offline player: " + uuid);
@@ -284,7 +298,7 @@ public class HierarchyHammerManager {
   }
 
   public void updateHammerHolder() {
-    if (!isEnabled()) {
+    if (!isEnabled() || isShared()) {
       return;
     }
 
@@ -324,7 +338,8 @@ public class HierarchyHammerManager {
     }
 
     Integer rank = rankManager.getRank(uuid);
-    return rank != null && rank == 1;
+    if (!isShared()) return rank != null && rank == 1;
+    return rank != null && rank > 0 && !plugin.getDatabaseManager().isBlacklisted(uuid);
   }
 
   public void adminGiveHammer(@NotNull Player player) {
@@ -339,7 +354,9 @@ public class HierarchyHammerManager {
 
     if (!hasHammer(player)) {
       ItemStack hammer = createHammer();
-      player.getInventory().addItem(hammer);
+      if (!player.getInventory().addItem(hammer).isEmpty()) {
+        player.getWorld().dropItemNaturally(player.getLocation(), hammer);
+      }
     }
     currentHammerHolder = player.getUniqueId();
 

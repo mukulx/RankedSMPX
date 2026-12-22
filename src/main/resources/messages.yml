@@ -143,6 +143,7 @@ rank:
     target-has-rank: "{prefix}&c{player} already has a rank!"
 
 hammer:
+  inventory-full: "{prefix}&cMake room in your inventory to receive the hammer."
   received: "{prefix}&aYou received the §x§f§2§b§c§4§5§lʜ§x§f§2§b§f§4§b§lɪ§x§f§2§c§1§5§1§lᴇ§x§f§2§c§4§5§6§lʀ§x§f§2§c§6§5§c§lᴀ§x§f§2§c§9§6§2§lʀ§x§f§2§c§c§6§8§lᴄ§x§f§2§c§b§6§b§lʜ§x§f§2§d§1§7§3§lʏ §x§f§2§d§6§7§f§lʜ§x§f§2§d§9§8§5§lᴀ§x§f§2§d§b§8§b§lᴍ§x§f§2§d§b§9§0§lᴍ§x§f§2§b§0§9§6§lᴇ§x§f§2§b§3§9§c§lʀ&a!"
   received-title: "&6&lYou Received"
   received-subtitle: "§x§f§2§b§c§4§5§lʜ§x§f§2§b§f§4§b§lɪ§x§f§2§c§1§5§1§lᴇ§x§f§2§c§4§5§6§lʀ§x§f§2§c§6§5§c§lᴀ§x§f§2§c§9§6§2§lʀ§x§f§2§c§c§6§8§lᴄ§x§f§2§c§b§6§b§lʜ§x§f§2§d§1§7§3§lʏ §x§f§2§d§6§7§f§lʜ§x§f§2§d§9§8§5§lᴀ§x§f§2§d§b§8§b§lᴍ§x§f§2§d§b§9§0§lᴍ§x§f§2§b§0§9§6§lᴇ§x§f§2§b§3§9§c§lʀ"

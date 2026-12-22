@@ -55,13 +55,14 @@ public class PlayerDeathListener implements Listener {
     Player victim = event.getEntity();
     Player killer = victim.getKiller();
 
-    // Prevent Hierarchy Hammer item duplication on death: remove from drops & wipe from victim
-    if (plugin.getHierarchyHammerManager() != null) {
+    // Only single-holder mode replaces the hammer on rank transfers.
+    if (plugin.getHierarchyHammerManager() != null && !plugin.getHierarchyHammerManager().isShared()) {
       event.getDrops().removeIf(item -> plugin.getHierarchyHammerManager().isHierarchyHammer(item));
       plugin.getHierarchyHammerManager().removeHammer(victim);
     }
 
-    if (killer != null && plugin.getHammerManager() != null) {
+    boolean ownsKiller = killer != null && Bukkit.isOwnedByCurrentRegion(killer);
+    if (ownsKiller && plugin.getHammerManager() != null) {
       var item = killer.getInventory().getItemInMainHand();
       if (plugin.getHammerManager().isHammer(item)) {
         spawnHammerDeathEffect(victim.getLocation());
@@ -120,7 +121,7 @@ public class PlayerDeathListener implements Listener {
     }
 
     boolean hammerKill = false;
-    if (killer != null && plugin.getHierarchyHammerManager() != null) {
+    if (ownsKiller && plugin.getHierarchyHammerManager() != null) {
       var item = killer.getInventory().getItemInMainHand();
       if (plugin.getHierarchyHammerManager().isHierarchyHammer(item)) {
         customizeHammerDeathMessage(event, victim, killer);
@@ -727,16 +728,19 @@ public class PlayerDeathListener implements Listener {
       return;
     }
 
-    if (!(event.getEntity() instanceof Player player)) {
-      event.getItem().remove();
+    var hammers = plugin.getHierarchyHammerManager();
+    if (!(event.getEntity() instanceof Player player)
+        || !hammers.shouldHaveHammer(player.getUniqueId())
+        || hammers.hasHammer(player)) {
       event.setCancelled(true);
-      return;
+      if (!hammers.isShared()) event.getItem().remove();
     }
+  }
 
-    // Only authorized Rank 1 without an existing hammer can pick it up
-    if (!plugin.getHierarchyHammerManager().shouldHaveHammer(player.getUniqueId())
-        || plugin.getHierarchyHammerManager().hasHammer(player)) {
-      event.getItem().remove();
+  @EventHandler(ignoreCancelled = true)
+  public void onHammerDespawn(org.bukkit.event.entity.ItemDespawnEvent event) {
+    var hammers = plugin.getHierarchyHammerManager();
+    if (hammers != null && hammers.isShared() && hammers.isHierarchyHammer(event.getEntity().getItemStack())) {
       event.setCancelled(true);
     }
   }
