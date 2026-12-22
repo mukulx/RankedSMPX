@@ -55,11 +55,16 @@ Back up the plugin folder before upgrading. The plugin backs up and migrates old
 
 The Discord bot is built in and does not require a separate Discord plugin.
 
-## Moving from the original RankedSMP plugin
+## Moving from Lusik's RankedSMP
+
+For a RankedSMPX 3.0.1 upgrade, replace the jar and keep `plugins/RankedSMPX/`. The migration command is only for switching from Lusik's plugin.
 
 1. Back up the server and stop it.
-2. Disable or remove the old plugin.
-3. Install RankedSMPX and start the server.
-4. Run `/rsmp migrate` and follow the confirmation prompt.
+2. Remove the RankedSMP jar. Keep `plugins/RankedSMP/` intact and use the same player UUIDs.
+3. Install RankedSMPX. Start in maintenance mode with no other writers to the database. Keep players disconnected.
+4. Before anyone joins, run `rsmp migrate` in the server console. Check the counts and repeat within 60 seconds to confirm.
+5. Check `/ranks` and `/extrainv` after joining. Keep the server backup until verification is complete.
 
-The migration command imports supported data into RankedSMPX. Keep your backup until you have checked the imported ranks and inventories.
+The importer reads 2.5's `data/ranks.yml` and `data/inventories/<uuid>.yml`. Legacy `config.yml` player ranks and `data.db` inventories are used when the corresponding newer source is absent. Empty inventory files count as inventories.
+
+Duplicate or out-of-range ranks, conflicting destination rows, blacklisted rank holders and invalid items block the import. Resolve conflicts from backups before retrying. The importer never clears the season or replaces existing inventories. It saves the destination ranks, history and extra inventories as JSON under `plugins/RankedSMPX/backups/`. All inserts and a one-time completion marker commit together. After an interruption, restart in maintenance mode and retry; a completed import cannot run twice.

@@ -28,6 +28,10 @@ public class RankManager {
     this.stealCooldowns = new ConcurrentHashMap<>();
   }
 
+  public synchronized void acceptImportedRanks(Map<UUID, Integer> imported) {
+    playerRanks.putAll(imported);
+  }
+
   public void loadRanks() {
     playerRanks.clear();
     stealCooldowns.clear();

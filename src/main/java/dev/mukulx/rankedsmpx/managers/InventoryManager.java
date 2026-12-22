@@ -981,7 +981,7 @@ public class InventoryManager {
     return inv;
   }
 
-  public void saveInventoryFromMigration(@NotNull UUID uuid, @NotNull ItemStack[] items) {
+  public static String encodeImportedInventory(@NotNull ItemStack[] items) throws java.io.IOException {
     try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         BukkitObjectOutputStream dataOutput = new BukkitObjectOutputStream(outputStream)) {
 
@@ -996,24 +996,7 @@ public class InventoryManager {
       dataOutput.writeInt(-1);
 
       dataOutput.flush();
-      String serialized = Base64.getEncoder().encodeToString(outputStream.toByteArray());
-
-      String sql =
-          plugin.getDatabaseManager().isMySql()
-              ? "INSERT INTO extra_inventories (uuid, contents, last_updated, drop_on_join) VALUES (?, ?, ?, 0) ON DUPLICATE KEY UPDATE contents=VALUES(contents), last_updated=VALUES(last_updated)"
-              : "INSERT OR REPLACE INTO extra_inventories (uuid, contents, last_updated, drop_on_join) VALUES (?, ?, ?, 0)";
-
-      plugin
-          .getDatabaseManager()
-          .executeUpdate(sql, uuid.toString(), serialized, System.currentTimeMillis());
-
-      if (plugin.getConfig().getBoolean("debug", false)) {
-        plugin.getLogger().info("Migrated inventory for " + uuid);
-      }
-
-    } catch (Exception e) {
-      plugin.getLogger().severe("Failed to migrate inventory for " + uuid + ": " + e.getMessage());
-      e.printStackTrace();
+      return Base64.getEncoder().encodeToString(outputStream.toByteArray());
     }
   }
 }

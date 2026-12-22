@@ -180,6 +180,16 @@ gui:
         - "&7Assigned: &a{assigned}"
         - "&7Available: &b{available}"
 
+migration:
+  maintenance: "{prefix}&7Run &f/rsmp migrate &7from the server console after a restart, before any players connect."
+  busy: "{prefix}&7RankedSMP migration in progress. Try again shortly."
+  loaded: "{prefix}&cRemove the old RankedSMP jar and restart first. Keep its data folder."
+  empty: "{prefix}&7No player data found in plugins/RankedSMP."
+  preview: "{prefix}&7Found &f{ranks} ranks &7and &f{inventories} extra inventories&7. Existing entries will block the import. Run &f/rsmp migrate &7again within 60 seconds to confirm."
+  complete: "{prefix}&aImported {ranks} ranks and {inventories} extra inventories."
+  already-imported: "{prefix}&7RankedSMP was already imported. No changes made."
+  failed: "{prefix}&cMigration failed. Check the console for details before retrying."
+
 discord:
   not-enabled: "{prefix}&cDiscord integration is not enabled!"
   bot-required: "{prefix}&cDiscord bot configuration is required for Discord integration!"

@@ -52,7 +52,7 @@ Use `/rsmp` or `/rankedsmp` for the main command. The main command also supports
 | `/rankimport <filename>` | Import rank data |
 | `/rankfix [player]` | Repair invalid stored rank data |
 | `/einvsee <player>` | View or edit a player's extra inventory |
-| `/rsmp migrate` | Import data from the original RankedSMP plugin; confirmation required |
+| `/rsmp migrate` | [Import Lusik's RankedSMP data](installation.md#moving-from-lusiks-rankedsmp) from the console before players connect; repeat to confirm |
 
 ## Item commands
 

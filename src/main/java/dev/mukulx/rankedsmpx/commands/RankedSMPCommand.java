@@ -86,6 +86,10 @@ public class RankedSMPCommand implements CommandExecutor, TabCompleter {
         return true;
       }
 
+      if (migrateCommand.running()) {
+        messageManager.sendMessage(sender, "migration.busy");
+        return true;
+      }
       switch (subCommand) {
         case "help" -> sendHelp(sender);
         case "start" -> handleStart(sender);
