@@ -46,7 +46,7 @@ class ConfigLayoutTest {
   private File writeOldConfig() throws Exception {
     String text;
     try (InputStream in = getClass().getResourceAsStream("/config-v16.yml")) {
-      text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+      text = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
     text = text.replace("dash-speed: 1.0", "dash-speed: 1.7");
     text = text.replace("    cooldown: 0\n", "    cooldown: 30\n");

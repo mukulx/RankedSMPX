@@ -46,7 +46,7 @@ class ModrinthMigrationTest {
   private void install(String name, String edit) throws Exception {
     String text;
     try (InputStream in = getClass().getResourceAsStream("/modrinth-2.2.12/" + name)) {
-      text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+      text = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
     Files.writeString(new File(dir, name).toPath(), text, StandardCharsets.UTF_8);
   }

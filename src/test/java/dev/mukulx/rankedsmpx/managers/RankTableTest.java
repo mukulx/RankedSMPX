@@ -238,7 +238,7 @@ class RankTableTest {
   void bundledFileMatchesGenerated() throws Exception {
     try (var in = getClass().getClassLoader().getResourceAsStream("ranks.yml")) {
       assertNotNull(in);
-      assertEquals(RankTable.defaults(20).render(), new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+      assertEquals(RankTable.defaults(20).render(), new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n"));
     }
   }
 }
