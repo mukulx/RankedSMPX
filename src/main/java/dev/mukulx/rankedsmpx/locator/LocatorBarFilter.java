@@ -9,7 +9,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -35,7 +34,6 @@ public final class LocatorBarFilter {
   private static boolean available = false;
   private static String failReason = "";
 
-  private static final ConcurrentHashMap<UUID, ChannelHandler> handlers = new ConcurrentHashMap<>();
 
   public static boolean isAvailable() {
     ensureInit();
@@ -101,7 +99,6 @@ public final class LocatorBarFilter {
       List<String> names = pipeline.names();
       String base = names.contains("outbound_config") ? "outbound_config" : "encoder";
       ChannelHandler handler = new LocatorBarOutboundHandler(viewer.getUniqueId());
-      handlers.put(viewer.getUniqueId(), handler);
       pipeline.addBefore(base, HANDLER_NAME, handler);
     } catch (Throwable ignored) {
     }
@@ -116,7 +113,6 @@ public final class LocatorBarFilter {
       if (pipeline.get(HANDLER_NAME) != null) {
         pipeline.remove(HANDLER_NAME);
       }
-      handlers.remove(viewer.getUniqueId());
     } catch (Throwable ignored) {
     }
   }

@@ -185,8 +185,8 @@ luckperms:
 
 # The vanilla player locator bar (1.21.6+).
 locator-bar:
-  # Hide other players from everyone's locator bar. The Dragon Egg carrier still
-  # shows up when dragon-egg-locator is enabled in items.yml.
+  # Hide other players when the Dragon Egg locator is disabled.
+  # When enabled in items.yml, only egg carriers can see other players.
   hide-players: true
 
 # Bedrock players through GeyserMC + Floodgate. Commands always accept a

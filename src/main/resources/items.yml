@@ -110,7 +110,7 @@ spear:
 # ----------------------------------------------------------------------------
 #  DRAGON EGG
 # ----------------------------------------------------------------------------
-# Shows the Dragon Egg carrier on the locator bar (Minecraft 1.21.6+).
+# Lets the Dragon Egg carrier see visible players in the same world.
 dragon-egg-locator:
   enabled: true
   # Block storing it in chests, barrels, shulkers, hoppers, /inv, etc.

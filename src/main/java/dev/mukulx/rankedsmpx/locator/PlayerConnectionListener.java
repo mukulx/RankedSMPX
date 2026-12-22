@@ -22,6 +22,7 @@ public final class PlayerConnectionListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onQuit(PlayerQuitEvent e) {
+    LocatorBarFilter.remove(e.getPlayer());
     if (LocatorBarManager.get() != null) {
       LocatorBarManager.get().onPlayerQuit(e.getPlayer());
     }

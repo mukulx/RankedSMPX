@@ -151,18 +151,8 @@ public class RankedSMPXPlugin extends JavaPlugin {
       try {
         dev.mukulx.rankedsmpx.locator.LocatorBarAPI.setLoggingEnabled(isDebug());
         dev.mukulx.rankedsmpx.locator.LocatorBarAPI.init(this);
-        if (configManager.getConfig().getBoolean("locator-bar.hide-players", true)) {
-          dev.mukulx.rankedsmpx.locator.LocatorBarAPI.hideAll();
-        }
       } catch (Throwable t) {
         getLogger().warning("Failed to initialize LocatorBarAPI: " + t.getMessage());
-      }
-
-      if (configManager.getConfig().getBoolean("dragon-egg-locator.enabled", true)) {
-        this.dragonEggLocatorListener = new DragonEggLocatorListener(this);
-        getLogger().info("Dragon Egg Locator enabled!");
-      } else {
-        getLogger().info("Dragon Egg Locator is disabled in config");
       }
 
       this.spearManager = new SpearManager(this);
@@ -271,6 +261,25 @@ public class RankedSMPXPlugin extends JavaPlugin {
     }
   }
 
+  private void configureLocator() {
+    if (dragonEggLocatorListener != null) {
+      dragonEggLocatorListener.cleanup();
+      dragonEggLocatorListener = null;
+    }
+    if (dev.mukulx.rankedsmpx.locator.LocatorBarAPI.getPlugin() == null) return;
+    boolean enabled = getConfig().getBoolean("dragon-egg-locator.enabled", true);
+    if (enabled || getConfig().getBoolean("locator-bar.hide-players", true)) {
+      dev.mukulx.rankedsmpx.locator.LocatorBarAPI.hideAll();
+    } else {
+      dev.mukulx.rankedsmpx.locator.LocatorBarAPI.revertAll();
+    }
+    if (enabled) {
+      dragonEggLocatorListener = new DragonEggLocatorListener(this);
+      getServer().getPluginManager().registerEvents(dragonEggLocatorListener, this);
+      dragonEggLocatorListener.initializeOnlinePlayers();
+    }
+  }
+
   @Override
   public void onDisable() {
     try {
@@ -374,11 +383,7 @@ public class RankedSMPXPlugin extends JavaPlugin {
 
       pm.registerEvents(new ItemStorageListener(this), this);
 
-      if (dragonEggLocatorListener != null) {
-        pm.registerEvents(dragonEggLocatorListener, this);
-
-        dragonEggLocatorListener.initializeOnlinePlayers();
-      }
+      configureLocator();
 
       pm.registerEvents(new dev.mukulx.rankedsmpx.listeners.DiscordLinkListener(this), this);
 
@@ -545,6 +550,7 @@ public class RankedSMPXPlugin extends JavaPlugin {
     }
     dev.mukulx.rankedsmpx.locator.LocatorBarAPI.setLoggingEnabled(isDebug());
 
+    configureLocator();
     healthManager.cancelAggressiveTask();
 
     setupLuckPerms();

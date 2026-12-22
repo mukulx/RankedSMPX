@@ -3,12 +3,12 @@ package dev.mukulx.rankedsmpx.listeners;
 import dev.mukulx.rankedsmpx.RankedSMPXPlugin;
 import dev.mukulx.rankedsmpx.locator.LocatorBarAPI;
 import dev.mukulx.rankedsmpx.utils.SchedulerUtil;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -28,116 +28,69 @@ import org.jetbrains.annotations.NotNull;
 
 public class DragonEggLocatorListener implements Listener {
 
-  private static final double MAX_RANGE = 6.0E7D; // 60 million blocks
+  private volatile boolean active = true;
+  private final Map<UUID, SchedulerUtil.TaskHandle> checks = new ConcurrentHashMap<>();
 
   private final RankedSMPXPlugin plugin;
-  private final Set<UUID> playersWithEgg = java.util.concurrent.ConcurrentHashMap.newKeySet();
+  private final Set<UUID> playersWithEgg = ConcurrentHashMap.newKeySet();
 
   public DragonEggLocatorListener(@NotNull RankedSMPXPlugin plugin) {
     this.plugin = plugin;
-    try {
-      if (LocatorBarAPI.isAvailable()) {
-        LocatorBarAPI.hideAll();
-      }
-    } catch (Throwable ignored) {
-    }
   }
 
   public void initializeOnlinePlayers() {
     for (Player player : Bukkit.getOnlinePlayers()) {
-      SchedulerUtil.runForEntity(
-          plugin,
-          player,
-          () -> {
-            if (!player.isOnline()) return;
-            boolean hasEgg = hasEggInInventory(player);
-            setAttributes(player, hasEgg);
-            if (hasEgg) {
-              playersWithEgg.add(player.getUniqueId());
-              enableLocatorBar(player);
-            } else {
-              disableLocatorBar(player);
-            }
-          });
+      watch(player);
     }
+  }
+
+  private void watch(Player player) {
+    // Commands and other plugins can modify inventories without firing inventory events.
+    UUID id = player.getUniqueId();
+    checks.computeIfAbsent(id, ignored -> SchedulerUtil.runTimerForEntity(
+        plugin, player, task -> {
+          if (!player.isOnline()) {
+            checks.remove(id, task);
+            task.cancel();
+            return;
+          }
+          checkAndUpdate(player);
+        }, 1L, 10L));
   }
 
   public void initializePlayer(@NotNull Player player) {
     boolean hasEgg = hasEggInInventory(player);
-    setAttributes(player, hasEgg);
-    if (hasEgg) {
-      playersWithEgg.add(player.getUniqueId());
-      enableLocatorBar(player);
-    } else {
-      disableLocatorBar(player);
-    }
-  }
-
-  private void enableLocatorBar(@NotNull Player player) {
-    try {
-      if (LocatorBarAPI.isAvailable()) {
-        LocatorBarAPI.show(player);
-        LocatorBarAPI.clearTracking(player);
-      }
-    } catch (Throwable ignored) {
-    }
-    syncWaypointsForPlayer(player);
-  }
-
-  private void disableLocatorBar(@NotNull Player player) {
-    try {
-      if (LocatorBarAPI.isAvailable()) {
-        LocatorBarAPI.hide(player);
-      }
-    } catch (Throwable ignored) {
-    }
+    if (hasEgg) playersWithEgg.add(player.getUniqueId());
+    else playersWithEgg.remove(player.getUniqueId());
+    if (hasEgg) LocatorBarAPI.show(player);
+    else LocatorBarAPI.hide(player);
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerJoin(PlayerJoinEvent event) {
-    Player player = event.getPlayer();
-    SchedulerUtil.runForEntityLater(
-        plugin,
-        player,
-        () -> {
-          if (!player.isOnline()) return;
-
-          initializePlayer(player);
-
-          for (UUID uuid : playersWithEgg) {
-            Player eggHolder = Bukkit.getPlayer(uuid);
-            if (eggHolder != null && eggHolder.isOnline()) {
-              SchedulerUtil.runForEntity(plugin, eggHolder, () -> {
-                if (eggHolder.isOnline()) {
-                  enableLocatorBar(eggHolder);
-                }
-              });
-            }
-          }
-        },
-        10L);
+    watch(event.getPlayer());
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerQuit(PlayerQuitEvent event) {
-    Player player = event.getPlayer();
-    playersWithEgg.remove(player.getUniqueId());
-    try {
-      if (LocatorBarAPI.isAvailable()) {
-        LocatorBarAPI.reset(player);
-      }
-    } catch (Throwable ignored) {
-    }
+    UUID id = event.getPlayer().getUniqueId();
+    playersWithEgg.remove(id);
+    SchedulerUtil.TaskHandle task = checks.remove(id);
+    if (task != null) task.cancel();
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerDeath(PlayerDeathEvent event) {
-    scheduleCheck(event.getPlayer());
+    Player player = event.getPlayer();
+    if (playersWithEgg.remove(player.getUniqueId())) LocatorBarAPI.hide(player);
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerRespawn(PlayerRespawnEvent event) {
-    scheduleCheck(event.getPlayer());
+    Player player = event.getPlayer();
+    SchedulerUtil.runForEntityLater(plugin, player, () -> {
+      if (active && player.isOnline()) initializePlayer(player);
+    }, 2L);
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -156,16 +109,9 @@ public class DragonEggLocatorListener implements Listener {
     }
   }
 
-  @EventHandler(priority = EventPriority.HIGH)
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onItemDrop(PlayerDropItemEvent event) {
     if (event.getItemDrop().getItemStack().getType() == Material.DRAGON_EGG) {
-      if (plugin.getConfig().getBoolean("dragon-egg-locator.prevent-drop", false)) {
-        event.setCancelled(true);
-        event.getPlayer().sendMessage(
-            plugin.getMessageManager().getPrefix()
-                + plugin.getMessageManager().applySmallCaps("§cYou cannot drop the Dragon Egg!"));
-        return;
-      }
       scheduleCheck(event.getPlayer());
     }
   }
@@ -176,6 +122,8 @@ public class DragonEggLocatorListener implements Listener {
       if (plugin.getConfig().getBoolean("dragon-egg-locator.prevent-drop", false)) {
         event.setCancelled(true);
         event.getPlayer().sendMessage("§cYou cannot place the Dragon Egg!");
+      } else {
+        scheduleCheck(event.getPlayer());
       }
     }
   }
@@ -196,81 +144,25 @@ public class DragonEggLocatorListener implements Listener {
   }
 
   private void checkAndUpdate(@NotNull Player player) {
-    if (!player.isOnline()) return;
-
-    boolean hasEgg = hasEggInInventory(player);
-    boolean hadEggBefore = playersWithEgg.contains(player.getUniqueId());
-
-    if (hasEgg == hadEggBefore) return;
-
-    if (hasEgg) {
-      playersWithEgg.add(player.getUniqueId());
-      enableLocatorBar(player);
-    } else {
-      playersWithEgg.remove(player.getUniqueId());
-      disableLocatorBar(player);
+    if (!active || !player.isOnline()) return;
+    if (hasEggInInventory(player) != playersWithEgg.contains(player.getUniqueId())) {
+      initializePlayer(player);
     }
-
-    setAttributes(player, hasEgg);
   }
 
   public boolean hasEggInInventory(@NotNull Player player) {
-    return player.getInventory().contains(Material.DRAGON_EGG);
-  }
-
-  private void setAttributes(@NotNull Player player, boolean hasEgg) {
-    try {
-      AttributeInstance transmit = player.getAttribute(Attribute.WAYPOINT_TRANSMIT_RANGE);
-      AttributeInstance receive = player.getAttribute(Attribute.WAYPOINT_RECEIVE_RANGE);
-
-      if (transmit != null) {
-        transmit.setBaseValue(MAX_RANGE);
-      }
-
-      if (receive != null) {
-        receive.setBaseValue(hasEgg ? MAX_RANGE : 0.0D);
-      }
-    } catch (Throwable ignored) {
-    }
-  }
-
-  private void syncWaypointsForPlayer(@NotNull Player viewer) {
-    try {
-      for (Player other : Bukkit.getOnlinePlayers()) {
-        if (other.equals(viewer)) continue;
-        try {
-          viewer.hidePlayer(plugin, other);
-        } catch (Throwable ignored) {
-        }
-      }
-
-      SchedulerUtil.runForEntityLater(
-          plugin,
-          viewer,
-          () -> {
-            if (!viewer.isOnline()) return;
-
-            for (Player other : Bukkit.getOnlinePlayers()) {
-              if (other.equals(viewer)) continue;
-              try {
-                viewer.showPlayer(plugin, other);
-              } catch (Throwable ignored) {
-              }
-            }
-          },
-          1L);
-    } catch (Throwable ignored) {
-    }
+    if (player.isDead()) return false;
+    var inventory = player.getInventory();
+    return inventory.contains(Material.DRAGON_EGG)
+        || inventory.getItemInOffHand().getType() == Material.DRAGON_EGG
+        || player.getItemOnCursor().getType() == Material.DRAGON_EGG;
   }
 
   public void cleanup() {
-    try {
-      if (LocatorBarAPI.isAvailable()) {
-        LocatorBarAPI.revertAll();
-      }
-    } catch (Throwable ignored) {
-    }
+    active = false;
+    checks.values().forEach(SchedulerUtil.TaskHandle::cancel);
+    checks.clear();
     playersWithEgg.clear();
-    plugin.getLogger().info("Dragon Egg Locator cleaned up");
+    org.bukkit.event.HandlerList.unregisterAll(this);
   }
 }

@@ -18,7 +18,7 @@ Per-rank values live in `ranks.yml`: maximum health, XP multiplier, potion durat
 ## Items and combat
 
 - **Hierarchy Hammer:** configurable mace with dash, combo, and falling-smash behavior.
-- **Dragon Egg Locator:** waypoint-style player locator when holding the Dragon Egg (Minecraft 1.21.6+).
+- **Dragon Egg Locator:** Only egg carriers see other visible players in their world. The egg counts in inventory, offhand, or on the cursor. Sneaking, invisibility, spectator mode, a carved pumpkin or a mob head hides a target. Commands and plugin inventory changes are checked every 10 ticks.
 - **Diamond Spear:** configurable Lunge spear (Minecraft 1.21.11+).
 - **Rank-drop items:** experimental option in `custom.yml`, disabled by default. A dropped rank item can be claimed or traded.
 
