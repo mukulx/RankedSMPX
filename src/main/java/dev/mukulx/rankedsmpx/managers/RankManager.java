@@ -415,6 +415,7 @@ public class RankManager {
       return;
     }
 
+    SchedulerUtil.runForEntity(plugin, player, () -> plugin.getMessageManager().refreshRankText(player));
     TABIntegration tabIntegration = plugin.getTabIntegration();
     if (tabIntegration != null && tabIntegration.isHooked()) {
       SchedulerUtil.runForEntity(plugin, player, () -> tabIntegration.updatePlayer(player));

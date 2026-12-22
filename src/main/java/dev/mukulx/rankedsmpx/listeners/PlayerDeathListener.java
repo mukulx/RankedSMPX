@@ -565,11 +565,13 @@ public class PlayerDeathListener implements Listener {
       net.kyori.adventure.text.Component message, Player victim, Player killer) {
     String victimLegacyPrefix =
         messageManager.getRankPrefixLegacy(
+            victim,
             rankManager.getRank(victim.getUniqueId()),
             plugin.getDatabaseManager().isBlacklisted(victim.getUniqueId()));
     String killerLegacyPrefix =
         killer != null
             ? messageManager.getRankPrefixLegacy(
+                killer,
                 rankManager.getRank(killer.getUniqueId()),
                 plugin.getDatabaseManager().isBlacklisted(killer.getUniqueId()))
             : "";
@@ -623,7 +625,7 @@ public class PlayerDeathListener implements Listener {
     if (player == null) return net.kyori.adventure.text.Component.empty();
     Integer rank = rankManager.getRank(player.getUniqueId());
     boolean isBlacklisted = plugin.getDatabaseManager().isBlacklisted(player.getUniqueId());
-    return messageManager.legacyToComponent(messageManager.getRankPrefixLegacy(rank, isBlacklisted));
+    return messageManager.legacyToComponent(messageManager.getRankPrefixLegacy(player, rank, isBlacklisted));
   }
 
   private void customizeHammerDeathMessage(PlayerDeathEvent event, Player victim, Player killer) {

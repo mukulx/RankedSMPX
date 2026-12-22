@@ -68,6 +68,19 @@ class MessageManagerTest {
   }
 
   @Test
+  void rankTextWithoutPlayerKeepsRankAndOmitsExternalPlaceholders() {
+    RankTable ranks = mock(RankTable.class);
+    when(configManager.getRanks()).thenReturn(ranks);
+    RankTable.Row row = new RankTable.Row(10, 1, 1, 0, "%luckperms_prefix%[%rank%]", "%rank% 50%");
+    when(ranks.row(2)).thenReturn(row);
+    when(ranks.unranked()).thenReturn(row);
+    when(ranks.blacklisted()).thenReturn(row);
+    assertEquals("[2]", messageManager.getRankPrefixLegacy(2, false));
+    assertEquals("[Unranked]", messageManager.getRankPrefixLegacy(null, false));
+    assertEquals("Blacklisted 50%", messageManager.getRankSuffixLegacy(2, true));
+  }
+
+  @Test
   @DisplayName("Get message should return formatted message")
   void testGetMessage() {
     String message = messageManager.getMessage("test.simple");

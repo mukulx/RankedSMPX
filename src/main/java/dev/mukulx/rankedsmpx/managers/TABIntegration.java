@@ -68,7 +68,7 @@ public class TABIntegration {
   }
 
   public void updatePlayer(@NotNull Player player) {
-    if (!hooked) return;
+    if (!hooked || !SchedulerUtil.isOwnedOrReschedule(plugin, player, () -> updatePlayer(player))) return;
 
     try {
       TabAPI api = TabAPI.getInstance();
@@ -112,8 +112,8 @@ public class TABIntegration {
       Integer rank = rankManager.getRank(player.getUniqueId());
       boolean isBlacklisted = plugin.getDatabaseManager().isBlacklisted(player.getUniqueId());
 
-      String prefix = getPrefix(rank, isBlacklisted);
-      String suffix = plugin.getMessageManager().getRankSuffixLegacy(rank, isBlacklisted);
+      String prefix = getPrefix(player, rank, isBlacklisted);
+      String suffix = plugin.getMessageManager().getRankSuffixLegacy(player, rank, isBlacklisted);
 
       NameTagManager nameTagManager = api.getNameTagManager();
       if (nameTagManager != null) {
@@ -194,8 +194,8 @@ public class TABIntegration {
     removePlayer(player);
   }
 
-  private String getPrefix(Integer rank, boolean isBlacklisted) {
-    String miniMessagePrefix = plugin.getMessageManager().getRankPrefixMiniMessage(rank, isBlacklisted);
+  private String getPrefix(Player player, Integer rank, boolean isBlacklisted) {
+    String miniMessagePrefix = plugin.getMessageManager().getRankPrefixMiniMessage(player, rank, isBlacklisted);
     String legacy = plugin.getMessageManager().convertMiniMessageToLegacy(miniMessagePrefix);
     // Append reset code so prefix color never leaks into player name
     if (!legacy.endsWith("§r") && !legacy.endsWith("&r") && !legacy.endsWith("§r ") && !legacy.endsWith("&r ")) {

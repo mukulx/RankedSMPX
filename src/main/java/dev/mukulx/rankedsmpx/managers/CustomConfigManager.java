@@ -93,7 +93,7 @@ public class CustomConfigManager {
     if (meta != null) {
       meta.getPersistentDataContainer().set(rankItemKey, PersistentDataType.INTEGER, rank);
 
-      String rankPrefix = plugin.getMessageManager().getRankPrefixLegacy(rank, false).trim();
+      String rankPrefix = plugin.getMessageManager().getRankPrefixLegacy(null, rank, false).trim();
 
       String rawName = customConfig.getString(
           "rank-drop.item.name",
@@ -191,7 +191,7 @@ public class CustomConfigManager {
           int rankNum = Integer.parseInt(entry.getValue());
           String prefixKey = entry.getKey() + "_prefix";
           if (!allPlaceholders.containsKey(prefixKey)) {
-            allPlaceholders.put(prefixKey, plugin.getMessageManager().getRankPrefixLegacy(rankNum, false).trim());
+            allPlaceholders.put(prefixKey, plugin.getMessageManager().getRankPrefixLegacy(null, rankNum, false).trim());
           }
         } catch (NumberFormatException ignored) {
         }

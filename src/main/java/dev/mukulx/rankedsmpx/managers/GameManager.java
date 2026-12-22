@@ -139,7 +139,7 @@ public class GameManager {
             plugin.getInventoryManager().removeExtraInventory(player.getUniqueId());
           });
 
-      String rankPrefix = messageManager.getRankPrefixLegacy(rank, false).trim();
+      String rankPrefix = messageManager.getRankPrefixLegacy(player, rank, false).trim();
       Map<String, String> placeholders =
           Map.of(
               "player", player.getName(),

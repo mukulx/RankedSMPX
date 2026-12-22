@@ -36,6 +36,12 @@ public final class RankTable {
       #    prefix  tab list / chat prefix (&-codes or MiniMessage)
       #    suffix  tab list suffix
       #
+      #  PLACEHOLDERS (in prefix and suffix)
+      #    %rank%  the rank number (Unranked / Blacklisted on rows 0 and -1)
+      #    Any PlaceholderAPI placeholder, e.g. %luckperms_prefix%, if PlaceholderAPI
+      #    and that placeholder's expansion are installed (/papi ecloud download LuckPerms).
+      #    Example:  prefix: "%luckperms_prefix% &e[#%rank%] &r"
+      #
       #  ADD A RANK
       #    Add one more line with the next number. That is all.
       #    Everything you leave out is filled in for you:

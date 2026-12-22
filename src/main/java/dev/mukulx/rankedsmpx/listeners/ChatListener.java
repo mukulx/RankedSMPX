@@ -52,7 +52,7 @@ public class ChatListener implements Listener {
   private Component buildPrefix(@NotNull Player player) {
     Integer rank = rankManager.getRank(player.getUniqueId());
     boolean blacklisted = plugin.getDatabaseManager().isBlacklisted(player.getUniqueId());
-    String mm = messageManager.getRankPrefixMiniMessage(rank, blacklisted);
+    String mm = messageManager.getRankPrefixMiniMessage(player, rank, blacklisted);
     if (!mm.endsWith("<reset>") && !mm.endsWith("<reset> ")) {
       if (mm.endsWith(" ")) {
         mm = mm.substring(0, mm.length() - 1) + "<reset> ";

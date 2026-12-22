@@ -554,7 +554,10 @@ public class RankedSMPXPlugin extends JavaPlugin {
       if (inventoryManager != null) {
         inventoryManager.removeExtraInventory(player.getUniqueId());
       }
-      SchedulerUtil.runForEntity(this, player, () -> healthManager.fixPlayerHealth(player));
+      SchedulerUtil.runForEntity(this, player, () -> {
+        healthManager.fixPlayerHealth(player);
+        messageManager.refreshRankText(player);
+      });
       if (luckPermsHook != null) {
         luckPermsHook.signalUpdate(player);
       }

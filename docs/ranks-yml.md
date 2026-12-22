@@ -44,6 +44,18 @@ ranks:
 | `slots` | Extra `/inv` slots; `0` disables it, maximum `54` |
 | `prefix`, `suffix` | Tab list labels; use legacy `&` colors or MiniMessage where supported |
 
+### Placeholders in `prefix` and `suffix`
+
+- `%rank%` is replaced with the rank number (`Unranked` on row `0`, `Blacklisted` on row `-1`).
+- Any [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) placeholder works when PlaceholderAPI and that placeholder's expansion are installed. For LuckPerms prefixes run `/papi ecloud download LuckPerms` and `/papi reload`.
+
+```yaml
+ranks:
+  1: { hearts: 20.0, prefix: "%luckperms_prefix% &e[#%rank%] &r" }
+```
+
+Placeholders are filled in per player wherever the prefix is shown: tab list, name tags, chat, join/leave and death messages, and `%rankedsmp_prefix%`. Async chat and off-region requests use the last value rendered on the player?s thread. Rank items and messages without a player omit external placeholders. The tab list refreshes when a player joins, changes rank, or on `/rsmp reload`.
+
 ## Add a rank
 
 Add a numbered row above the current highest rank, then run `/rsmp reload`. The highest positive row becomes the rank count. For example, adding row `21` creates rank 21.

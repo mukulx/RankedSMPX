@@ -33,6 +33,8 @@ public class PlayerQuitListener implements Listener {
       event.quitMessage(mm.deserialize(prefix + "<yellow>" + player.getName() + " left the game</yellow>"));
     }
 
+    plugin.getMessageManager().forgetRankText(player.getUniqueId());
+
     if (player.getOpenInventory() != null) {
       var extraInv = plugin.getInventoryManager().getExtraInventory(player.getUniqueId());
       if (extraInv != null && player.getOpenInventory().getTopInventory().equals(extraInv)) {
@@ -97,6 +99,6 @@ public class PlayerQuitListener implements Listener {
   private String getRankPrefixMiniMessage(Player player) {
     Integer rank = plugin.getRankManager().getRank(player.getUniqueId());
     boolean isBlacklisted = plugin.getDatabaseManager().isBlacklisted(player.getUniqueId());
-    return plugin.getMessageManager().getRankPrefixMiniMessage(rank, isBlacklisted);
+    return plugin.getMessageManager().getRankPrefixMiniMessage(player, rank, isBlacklisted);
   }
 }

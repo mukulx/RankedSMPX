@@ -54,8 +54,8 @@ public class VanillaTabManager {
       Integer rank = rankManager.getRank(player.getUniqueId());
       boolean isBlacklisted = plugin.getDatabaseManager().isBlacklisted(player.getUniqueId());
 
-      String prefix = plugin.getMessageManager().getRankPrefixLegacy(rank, isBlacklisted);
-      String suffix = plugin.getMessageManager().getRankSuffixLegacy(rank, isBlacklisted);
+      String prefix = plugin.getMessageManager().getRankPrefixLegacy(player, rank, isBlacklisted);
+      String suffix = plugin.getMessageManager().getRankSuffixLegacy(player, rank, isBlacklisted);
 
       prefix = convertHexToLegacy(prefix);
       suffix = convertHexToLegacy(suffix);
@@ -89,7 +89,7 @@ public class VanillaTabManager {
       }
 
       try {
-        String mmPrefix = plugin.getMessageManager().getRankPrefixMiniMessage(rank, isBlacklisted);
+        String mmPrefix = plugin.getMessageManager().getRankPrefixMiniMessage(player, rank, isBlacklisted);
         net.kyori.adventure.text.minimessage.MiniMessage mm = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage();
         player.playerListName(mm.deserialize(mmPrefix + "<white>" + player.getName() + "</white>"));
       } catch (Throwable ignored) {

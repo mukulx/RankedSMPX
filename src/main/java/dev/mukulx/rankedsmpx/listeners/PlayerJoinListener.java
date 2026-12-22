@@ -82,6 +82,7 @@ public class PlayerJoinListener implements Listener {
         () -> {
           // Enforce 20 HP base health and apply exact rank modifier (heals any corrupted NBT from restarts/rejoins)
           healthManager.fixPlayerHealth(player);
+          plugin.getMessageManager().refreshRankText(player);
 
           if (plugin.getHierarchyHammerManager().shouldHaveHammer(player.getUniqueId())) {
             plugin.getHierarchyHammerManager().giveHammer(player);
@@ -206,7 +207,7 @@ public class PlayerJoinListener implements Listener {
   private String getRankPrefixMiniMessage(Player player) {
     Integer rank = rankManager.getRank(player.getUniqueId());
     boolean isBlacklisted = plugin.getDatabaseManager().isBlacklisted(player.getUniqueId());
-    return plugin.getMessageManager().getRankPrefixMiniMessage(rank, isBlacklisted);
+    return plugin.getMessageManager().getRankPrefixMiniMessage(player, rank, isBlacklisted);
   }
 
   private void tryAutoAssignRank(@NotNull Player player) {
@@ -257,7 +258,7 @@ public class PlayerJoinListener implements Listener {
             plugin.getVanillaTabManager().updatePlayer(player);
           }
 
-          String rankPrefix = plugin.getMessageManager().getRankPrefixLegacy(rank, false).trim();
+          String rankPrefix = plugin.getMessageManager().getRankPrefixLegacy(player, rank, false).trim();
           String message =
               plugin
                   .getMessageManager()

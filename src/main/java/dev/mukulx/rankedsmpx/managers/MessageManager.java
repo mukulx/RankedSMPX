@@ -1,12 +1,19 @@
 package dev.mukulx.rankedsmpx.managers;
 
 import dev.mukulx.rankedsmpx.RankedSMPXPlugin;
+import dev.mukulx.rankedsmpx.placeholders.RankedSMPPlaceholders;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -14,6 +21,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class MessageManager {
+
+  private static final Pattern EXPANSION = Pattern.compile("%[A-Za-z0-9]+_[^%\\s]*%");
+  private record RankText(String template, String value) {}
+  private final Map<UUID, RankText> prefixes = new ConcurrentHashMap<>();
+  private final Map<UUID, RankText> suffixes = new ConcurrentHashMap<>();
 
   private final RankedSMPXPlugin plugin;
   private ConfigManager configManager;
@@ -158,6 +170,8 @@ public class MessageManager {
   }
 
   public void reload() {
+    prefixes.clear();
+    suffixes.clear();
     ConfigManager cm = plugin.getConfigManager();
     if (cm != null) {
       this.configManager = cm;
@@ -470,19 +484,88 @@ public class MessageManager {
 
   @NotNull
   public String getRankPrefixMiniMessage(@Nullable Integer rank, boolean isBlacklisted) {
-    String prefix = getRankPrefixLegacy(rank, isBlacklisted);
+    return getRankPrefixMiniMessage(null, rank, isBlacklisted);
+  }
+
+  @NotNull
+  public String getRankPrefixMiniMessage(
+      @Nullable OfflinePlayer player, @Nullable Integer rank, boolean isBlacklisted) {
+    String prefix = getRankPrefixLegacy(player, rank, isBlacklisted);
     prefix = prefix.replaceAll("&#([0-9A-Fa-f]{6})", "<#$1>");
     return convertLegacyToMiniMessage(prefix);
   }
 
+  /**
+   * The rank prefix from ranks.yml with {@code %rank%} and, when a player is given and
+   * PlaceholderAPI is installed, any PlaceholderAPI placeholder filled in. Colours stay in
+   * {@code &} form.
+   */
   @NotNull
   public String getRankPrefixLegacy(@Nullable Integer rank, boolean isBlacklisted) {
-    return rowFor(rank, isBlacklisted).prefix();
+    return getRankPrefixLegacy(null, rank, isBlacklisted);
+  }
+
+  @NotNull
+  public String getRankPrefixLegacy(
+      @Nullable OfflinePlayer player, @Nullable Integer rank, boolean isBlacklisted) {
+    return resolveRankText(prefixes, rowFor(rank, isBlacklisted).prefix(), player, rank, isBlacklisted);
   }
 
   @NotNull
   public String getRankSuffixLegacy(@Nullable Integer rank, boolean isBlacklisted) {
-    return rowFor(rank, isBlacklisted).suffix();
+    return getRankSuffixLegacy(null, rank, isBlacklisted);
+  }
+
+  @NotNull
+  public String getRankSuffixLegacy(
+      @Nullable OfflinePlayer player, @Nullable Integer rank, boolean isBlacklisted) {
+    return resolveRankText(suffixes, rowFor(rank, isBlacklisted).suffix(), player, rank, isBlacklisted);
+  }
+
+  public void refreshRankText(Player player) {
+    UUID id = player.getUniqueId();
+    Integer rank = plugin.getRankManager().getRank(id);
+    boolean blocked = plugin.getDatabaseManager().isBlacklisted(id);
+    getRankPrefixLegacy(player, rank, blocked);
+    getRankSuffixLegacy(player, rank, blocked);
+  }
+
+  public void forgetRankText(UUID id) {
+    prefixes.remove(id);
+    suffixes.remove(id);
+  }
+
+  private String resolveRankText(
+      Map<UUID, RankText> cache,
+      String text, @Nullable OfflinePlayer player, @Nullable Integer rank, boolean isBlacklisted) {
+    if (text.indexOf('%') < 0) {
+      return text;
+    }
+    String rankText =
+        isBlacklisted ? "Blacklisted" : rank != null && rank > 0 ? String.valueOf(rank) : "Unranked";
+    text = text.replace("%rank%", rankText);
+    if (!EXPANSION.matcher(text).find()) return text;
+    if (!(player instanceof Player online)) return EXPANSION.matcher(text).replaceAll("");
+
+    // Chat and TAB may request text off-region. Never block waiting for a player tick.
+    UUID id = online.getUniqueId();
+    if (!Bukkit.isOwnedByCurrentRegion(online)) {
+      RankText last = cache.get(id);
+      return last != null && last.template().equals(text)
+          ? last.value() : EXPANSION.matcher(text).replaceAll("");
+    }
+
+    String value = text;
+    if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+      try {
+        value = RankedSMPPlaceholders.parse(online, text);
+      } catch (RuntimeException | LinkageError ex) {
+        plugin.getLogger().warning("Failed to expand rank text for " + online.getName() + ": " + ex);
+      }
+    }
+    value = EXPANSION.matcher(value).replaceAll("");
+    if (online.isOnline()) cache.put(id, new RankText(text, value));
+    return value;
   }
 
   private RankTable.Row rowFor(@Nullable Integer rank, boolean isBlacklisted) {
