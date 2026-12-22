@@ -25,10 +25,10 @@ final class LocatorBarManager {
   static final class Session {
     final UUID holder;
     volatile Mode mode = Mode.MANAGED;
-    final Set<UUID> targets = new HashSet<>();
+    final Set<UUID> targets = ConcurrentHashMap.newKeySet();
     volatile double range = -1;
-    volatile Set<UUID> allowedIds = ConcurrentHashMap.newKeySet();
-    final Set<UUID> shownIds = new HashSet<>();
+    volatile Set<UUID> allowedIds = Set.of();
+    final Set<UUID> shownIds = ConcurrentHashMap.newKeySet();
 
     Session(UUID holder) {
       this.holder = holder;
@@ -46,6 +46,8 @@ final class LocatorBarManager {
   }
 
   private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
+  // Publish each player's position from their own region for distant viewers.
+  private final Map<UUID, Location> positions = new ConcurrentHashMap<>();
   private volatile boolean globalHidden = false;
   private volatile boolean loggingEnabled = true;
 
@@ -66,6 +68,7 @@ final class LocatorBarManager {
         setHidden(p, hidden);
       }
     }
+    if (SchedulerUtil.isFolia()) return;
     if (hidden) {
       WaypointManagerHelper.hideAll();
     } else {
@@ -89,7 +92,7 @@ final class LocatorBarManager {
     if (hidden) {
       s.mode = Mode.HIDDEN;
       s.targets.clear();
-      s.allowedIds.clear();
+      s.allowedIds = Set.of();
 
       applyReceiveRange(p, true);
       WaypointManagerHelper.hidePlayer(p);
@@ -109,7 +112,7 @@ final class LocatorBarManager {
       s.targets.clear();
       s.range = -1;
       s.shownIds.clear();
-      s.allowedIds.clear();
+      s.allowedIds = Set.of();
       applyReceiveRange(p, true);
       WaypointManagerHelper.showPlayer(p);
     }
@@ -139,7 +142,7 @@ final class LocatorBarManager {
 
     Session s = sessions.get(viewerId);
     if (s == null) return globalHidden;
-    if (s.mode == Mode.HIDDEN || globalHidden) return true;
+    if (s.mode == Mode.HIDDEN) return true;
     if (s.mode == Mode.MANAGED) {
       if (waypointId == null) return true;
       return !s.allowedIds.contains(waypointId);
@@ -148,6 +151,17 @@ final class LocatorBarManager {
   }
 
   void tick(JavaPlugin plugin) {
+    if (SchedulerUtil.isFolia() && sessions.values().stream().anyMatch(s -> s.mode == Mode.MANAGED)) {
+      for (Player target : Bukkit.getOnlinePlayers()) {
+        SchedulerUtil.runOnPlayer(plugin, target, player -> {
+          if (player.isValid() && !player.isDead()) {
+            positions.put(player.getUniqueId(), player.getLocation());
+          } else {
+            positions.remove(player.getUniqueId());
+          }
+        });
+      }
+    }
     for (Session s : sessions.values()) {
       if (s.mode != Mode.MANAGED) continue;
       Player holder = Bukkit.getPlayer(s.holder);
@@ -164,28 +178,36 @@ final class LocatorBarManager {
   private void tickViewer(Player holder, Session s) {
     if (holder == null || !holder.isOnline() || s.mode != Mode.MANAGED) return;
 
-    Set<UUID> desired = new HashSet<>();
+    if (sessions.get(s.holder) != s) return;
     Collection<? extends Player> candidates =
         s.targets.isEmpty() ? Bukkit.getOnlinePlayers() : resolve(s.targets);
 
+    Location hl = holder.getLocation();
+    Map<UUID, Location> visible = new java.util.HashMap<>();
     for (Player tu : candidates) {
-      if (tu == null || !tu.isOnline() || !tu.isValid() || tu.isDead()) continue;
+      if (tu == null || !tu.isOnline()) continue;
       if (tu.getUniqueId().equals(s.holder)) continue;
-      if (!tu.getWorld().equals(holder.getWorld())) continue;
+      Location tl;
+      if (SchedulerUtil.isFolia()) {
+        tl = positions.get(tu.getUniqueId());
+      } else {
+        if (!tu.isValid() || tu.isDead()) continue;
+        tl = tu.getLocation();
+      }
+      if (tl == null || !hl.getWorld().equals(tl.getWorld())) continue;
       if (!holder.canSee(tu)) continue;
 
       if (s.range > 0) {
-        Location hl = holder.getLocation();
-        Location tl = tu.getLocation();
         double dx = hl.getX() - tl.getX();
         double dy = hl.getY() - tl.getY();
         double dz = hl.getZ() - tl.getZ();
         if (dx * dx + dy * dy + dz * dz > s.range * s.range) continue;
       }
 
-      desired.add(tu.getUniqueId());
+      visible.put(tu.getUniqueId(), tl);
     }
 
+    Set<UUID> desired = Set.copyOf(visible.keySet());
     s.allowedIds = desired;
 
     for (UUID shown : new HashSet<>(s.shownIds)) {
@@ -196,10 +218,7 @@ final class LocatorBarManager {
     }
 
     for (UUID targetId : desired) {
-      Player target = Bukkit.getPlayer(targetId);
-      if (target == null || !target.isOnline()) continue;
-
-      Location loc = target.getLocation();
+      Location loc = visible.get(targetId);
       int bx = loc.getBlockX();
       int by = loc.getBlockY();
       int bz = loc.getBlockZ();
@@ -227,7 +246,7 @@ final class LocatorBarManager {
     Session s = sessions.get(id);
     if (s != null) {
       s.shownIds.clear();
-      s.allowedIds.clear();
+      s.allowedIds = Set.of();
       if (s.mode == Mode.HIDDEN || globalHidden) {
         setHidden(p, true);
       } else {
@@ -242,33 +261,37 @@ final class LocatorBarManager {
 
   void onPlayerQuit(Player p) {
     UUID id = p.getUniqueId();
-    Session s = sessions.get(id);
+    positions.remove(id);
+    Session s = sessions.remove(id);
     if (s != null) {
       s.shownIds.clear();
-      s.allowedIds.clear();
+      s.allowedIds = Set.of();
     }
     for (Session otherSession : sessions.values()) {
       if (otherSession.shownIds.remove(id)) {
         Player viewer = Bukkit.getPlayer(otherSession.holder);
         if (viewer != null && viewer.isOnline()) {
-          LocatorBarWaypoint.untrack(viewer, id);
+          SchedulerUtil.runOnPlayer(LocatorBarAPI.getPlugin(), viewer,
+              player -> LocatorBarWaypoint.untrack(player, id));
         }
       }
     }
   }
 
   void onPlayerWorldChange(Player p) {
+    positions.remove(p.getUniqueId());
     UUID id = p.getUniqueId();
     Session s = sessions.get(id);
     if (s != null) {
       s.shownIds.clear();
-      s.allowedIds.clear();
+      s.allowedIds = Set.of();
     }
     for (Session otherSession : sessions.values()) {
       if (otherSession.shownIds.remove(id)) {
         Player viewer = Bukkit.getPlayer(otherSession.holder);
         if (viewer != null && viewer.isOnline()) {
-          LocatorBarWaypoint.untrack(viewer, id);
+          SchedulerUtil.runOnPlayer(LocatorBarAPI.getPlugin(), viewer,
+              player -> LocatorBarWaypoint.untrack(player, id));
         }
       }
     }
@@ -279,7 +302,7 @@ final class LocatorBarManager {
     Session s = sessions.get(id);
     if (s != null) {
       s.shownIds.clear();
-      s.allowedIds.clear();
+      s.allowedIds = Set.of();
     }
   }
 

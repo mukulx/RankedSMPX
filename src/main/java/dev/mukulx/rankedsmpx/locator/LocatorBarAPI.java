@@ -24,6 +24,12 @@ public final class LocatorBarAPI {
     manager.setLoggingEnabled(loggingEnabled);
     LocatorBarManager.set(manager);
     LocatorBarWaypoint.init();
+    if (!LocatorBarWaypoint.isAvailable()) {
+      hostingPlugin.getLogger().warning("Locator waypoints unavailable: " + LocatorBarWaypoint.getFailReason());
+    }
+    if (!LocatorBarFilter.isAvailable()) {
+      hostingPlugin.getLogger().warning("Locator filtering unavailable: " + LocatorBarFilter.getFailReason());
+    }
 
     for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
       LocatorBarFilter.inject(onlinePlayer);
