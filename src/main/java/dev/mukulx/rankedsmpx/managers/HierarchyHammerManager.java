@@ -67,9 +67,6 @@ public class HierarchyHammerManager {
         return true;
       }
     }
-    if (isHierarchyHammer(inv.getItemInOffHand())) {
-      return true;
-    }
     if (isHierarchyHammer(player.getItemOnCursor())) {
       return true;
     }
@@ -196,13 +193,6 @@ public class HierarchyHammerManager {
                   if (count > 1) {
                     inv.setItem(i, null);
                   }
-                }
-              }
-              ItemStack offhand = inv.getItemInOffHand();
-              if (offhand != null && isHierarchyHammer(offhand)) {
-                count++;
-                if (count > 1) {
-                  inv.setItemInOffHand(null);
                 }
               }
               ItemStack cursor = player.getItemOnCursor();
@@ -377,11 +367,6 @@ public class HierarchyHammerManager {
       if (item != null && isHierarchyHammer(item)) {
         inv.setItem(i, null);
       }
-    }
-
-    ItemStack offhand = player.getInventory().getItemInOffHand();
-    if (offhand != null && isHierarchyHammer(offhand)) {
-      player.getInventory().setItemInOffHand(null);
     }
 
     ItemStack cursor = player.getItemOnCursor();
